@@ -354,6 +354,19 @@ function transferDateValue(transfer: TransferRecord | TransferHistoryRecord) {
   return parsed ? formatLocalDate(parsed) : value.split("T")[0];
 }
 
+function createCurrentMonthTransferRange(
+  referenceDate = new Date(),
+): DateRangeSelection {
+  const range = createDateRangeSelection("This Month", referenceDate);
+  const monthEnd = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth() + 1,
+    0,
+  );
+
+  return { ...range, endDate: formatLocalDate(monthEnd) };
+}
+
 function getAttachmentUrl(attachment: string) {
   if (/^https?:\/\//i.test(attachment)) return attachment;
   return `${API_BASE_URL.replace(/\/api\/?$/, "")}${attachment.startsWith("/") ? "" : "/"}${attachment}`;
@@ -651,6 +664,101 @@ export default function Income() {
   const [transferCategories, setTransferCategories] = useState<string[]>([]);
   const [transfersLoading, setTransfersLoading] = useState(false);
   const [transferPanelVisible, setTransferPanelVisible] = useState(false);
+  const [transferPanelSearch, setTransferPanelSearch] = useState("");
+  const [transferPanelFilters, setTransferPanelFilters] =
+    useState<FilterState>(() => ({
+      ...DEFAULT_FILTER_STATE,
+      dateRange: createCurrentMonthTransferRange(),
+    }));
+  const transferPanelCategoryOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          transfers
+            .map((transfer) =>
+              getTransferValue(transfer, [
+                "category",
+                "category_name",
+                "categoryName",
+                "purpose",
+              ]),
+            )
+            .filter(Boolean),
+        ),
+      ),
+    [transfers],
+  );
+  const visiblePanelTransfers = useMemo(
+    () => {
+      const query = transferPanelSearch.trim().toLowerCase();
+      return transfers.filter((transfer) => {
+        const searchable = [
+          "id",
+          "transfer_id",
+          "title",
+          "transfer_title",
+          "transferTitle",
+          "name",
+          "category",
+          "purpose",
+          "from",
+          "from_name",
+          "source",
+          "source_name",
+          "to",
+          "to_name",
+          "destination",
+          "destination_name",
+          "payment_method",
+          "paymentMethod",
+          "created_by",
+          "created_by_name",
+          "createdBy",
+          "notes",
+        ]
+          .map((key) => getTransferValue(transfer, [key]))
+          .join(" ")
+          .toLowerCase();
+        const matchesSearch = !query || searchable.includes(query);
+        const category = getTransferValue(transfer, [
+          "category",
+          "category_name",
+          "categoryName",
+          "purpose",
+        ]);
+        const matchesCategory =
+          !transferPanelFilters.category ||
+          category.toLowerCase() ===
+            transferPanelFilters.category.toLowerCase();
+        const matchesDate = isDateInRange(
+          transferDateValue(transfer),
+          transferPanelFilters.dateRange,
+        );
+        const amount = Number(
+          getTransferValue(transfer, [
+            "transfer_amount",
+            "transferAmount",
+            "amount",
+          ]) || 0,
+        );
+        const matchesMin =
+          transferPanelFilters.amountMin === "" ||
+          amount >= Number(transferPanelFilters.amountMin);
+        const matchesMax =
+          transferPanelFilters.amountMax === "" ||
+          amount <= Number(transferPanelFilters.amountMax);
+
+        return (
+          matchesSearch &&
+          matchesCategory &&
+          matchesDate &&
+          matchesMin &&
+          matchesMax
+        );
+      });
+    },
+    [transfers, transferPanelSearch, transferPanelFilters],
+  );
   const [selectedTransfer, setSelectedTransfer] =
     useState<TransferRecord | null>(null);
   const [transferHistory, setTransferHistory] = useState<
@@ -2141,6 +2249,33 @@ export default function Income() {
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={{ paddingBottom: 8 }}
                 >
+                  <SearchBar
+                    value={transferPanelSearch}
+                    onChangeText={setTransferPanelSearch}
+                    placeholder="Search title, category, payment"
+                    activeFilterCount={
+                      countActiveFilters(transferPanelFilters) -
+                      (transferPanelFilters.dateRange.filter === "This Month"
+                        ? 1
+                        : 0)
+                    }
+                    filterSheet={{
+                      currentFilters: transferPanelFilters,
+                      onApply: (filters) =>
+                        setTransferPanelFilters(
+                          filters.dateRange.filter === "This Month"
+                            ? {
+                                ...filters,
+                                dateRange: createCurrentMonthTransferRange(),
+                              }
+                            : filters,
+                        ),
+                      onReset: () => setTransferPanelSearch(""),
+                      categories: transferPanelCategoryOptions,
+                      sections: ["date", "category", "amount"],
+                    }}
+                    style={{ marginBottom: 12 }}
+                  />
                   {transfersLoading ? (
                     <View className="flex-row items-center justify-center py-10">
                       <ActivityIndicator color={Colors.primary} />
@@ -2148,7 +2283,7 @@ export default function Income() {
                         Loading transfers...
                       </Text>
                     </View>
-                  ) : transfers.length === 0 ? (
+                  ) : visiblePanelTransfers.length === 0 ? (
                     <View className="items-center rounded-2xl bg-white px-5 py-9">
                       <Ionicons
                         name="swap-horizontal-outline"
@@ -2156,142 +2291,48 @@ export default function Income() {
                         color="#9AA39D"
                       />
                       <Text className="mt-3 text-sm font-bold text-[#293930]">
-                        No transfers available
+                        {transfers.length === 0
+                          ? "No transfers available"
+                          : "No transfers found. Try changing your search or filters."}
                       </Text>
                     </View>
                   ) : (
-                    transfers.map((transfer) => {
-                      const sourceIncomeTitle =
-                        incomes.find(
-                          (income) =>
-                            String(income.id) ===
-                            String(transfer.source_income_id ?? ""),
-                        )?.title;
-                      const rawTitle =
+                    visiblePanelTransfers.map((transfer) => {
+                      const transferTitle =
                         getTransferValue(transfer, [
                           "title",
                           "transfer_title",
                           "transferTitle",
                           "name",
                         ]) || `Transfer #${transfer.transfer_id ?? transfer.id}`;
-                      const rawCategory =
+                      const transferAmount = formatAmount(
                         getTransferValue(transfer, [
-                          "category",
-                          "category_name",
-                          "categoryName",
-                          "purpose",
-                        ]) || "";
-                      const transferTitle = rawTitle;
-                      const transferCategory = rawCategory;
-                      const showTransferCategory =
-                        !!transferCategory &&
-                        transferCategory.trim().toLowerCase() !==
-                          transferTitle.trim().toLowerCase();
-                      const resolvedSource = sourceIncomeTitle;
-
-                      const transferPurpose =
-                        getTransferValue(transfer, ["notes", "reason"]) ||
-                        (getTransferValue(transfer, ["purpose"]) !== transferCategory
-                          ? getTransferValue(transfer, ["purpose"])
-                          : "") ||
-                        "-";
-                      const transferPaymentMethod =
-                        getTransferValue(transfer, [
-                          "payment_method",
-                          "paymentMethod",
-                        ]) || "-";
-
-                      const transferRows = [
-                        ...(showTransferCategory
-                          ? [["Category", transferCategory]]
-                          : []),
-                        ["Transfer ID", getTransferValue(transfer, ["transfer_id", "id"]) || "-"],
-                        ["Date", formatDate(transferDateValue(transfer))],
-                        [
-                          "From",
-                          resolvedSource ||
-                            getTransferValue(transfer, [
-                              "from",
-                              "from_name",
-                              "source",
-                              "source_name",
-                              "source_income_title",
-                              "sourceIncomeTitle",
-                            ]) ||
-                            (transfer.source_income_id
-                              ? String(transfer.source_income_id)
-                              : "-"),
-                        ],
-                        [
-                          "To",
-                          getTransferValue(transfer, [
-                            "to",
-                            "to_name",
-                            "destination",
-                            "destination_name",
-                            "target",
-                            "target_name",
-                          ]) || "-",
-                        ],
-                        [
-                          "Previous Amount",
-                          formatAmount(
-                            getTransferValue(transfer, [
-                              "previous_amount",
-                              "previousAmount",
-                            ]),
-                          ),
-                        ],
-                        [
-                          "Transfer Amount",
-                          formatAmount(
-                            getTransferValue(transfer, [
-                              "transfer_amount",
-                              "transferAmount",
-                              "amount",
-                            ]),
-                          ),
-                        ],
-                        [
-                          "Remaining Amount",
-                          formatAmount(
-                            getTransferValue(transfer, [
-                              "remaining_amount",
-                              "remainingAmount",
-                            ]),
-                          ),
-                        ],
-                        [
-                          "Purpose",
-                          transferPurpose,
-                        ],
-                        [
-                          "Payment Method",
-                          transferPaymentMethod,
-                        ],
-                        [
-                          "Created By",
-                          getTransferValue(transfer, [
-                            "created_by_name",
-                            "created_by",
-                            "createdBy",
-                          ]) || "-",
-                        ],
-                      ];
+                          "transfer_amount",
+                          "transferAmount",
+                          "amount",
+                        ]),
+                      );
+                      const transferCategory = getTransferValue(transfer, [
+                        "category",
+                        "category_name",
+                        "categoryName",
+                        "purpose",
+                      ]);
+                      const transferDate = transferDateValue(transfer);
 
                       return (
                         <Pressable
                           key={getTransferRecordKey(transfer)}
                           accessibilityRole="button"
-                          accessibilityLabel={`View transfer ${transferTitle}`}
+                          accessibilityLabel={`View transfer ${transferTitle}, ${transferAmount}`}
                           onPress={() => void openTransferDetails(transfer)}
-                          className="mb-3 rounded-2xl border border-[#E5E8E2] bg-white p-4"
+                          className="mb-2 rounded-2xl border border-[#E5E8E2] bg-white px-4 py-3"
                         >
-                          <View className="mb-3 flex-row items-start justify-between">
-                            <View className="flex-1 pr-2">
-                              <View className="flex-row items-center flex-wrap gap-2">
+                          <View className="flex-row items-center justify-between">
+                            <View className="mr-3 flex-1">
+                              <View className="flex-row items-center">
                                 <Text
-                                  className="text-base font-bold text-[#293930]"
+                                  className="mr-2 flex-1 text-base font-bold text-[#293930]"
                                   numberOfLines={1}
                                 >
                                   {transferTitle}
@@ -2302,38 +2343,25 @@ export default function Income() {
                                   </Text>
                                 </View>
                               </View>
-                              {showTransferCategory ? (
-                                <View className="mt-1 self-start rounded-full bg-[#EAF2EC] px-2.5 py-0.5">
-                                  <Text className="text-xs font-semibold text-[#315640]">
-                                    {transferCategory}
-                                  </Text>
-                                </View>
-                              ) : null}
+                              <Text
+                                className="mt-1 text-xs font-medium text-[#7B8580]"
+                                numberOfLines={1}
+                              >
+                                {transferCategory || "Transfer"}
+                                {transferDate
+                                  ? ` · ${formatDate(transferDate)}`
+                                  : ""}
+                              </Text>
                             </View>
+                            <Text className="text-sm font-bold text-[#315640]">
+                              {transferAmount}
+                            </Text>
                             <Ionicons
                               name="chevron-forward"
                               size={18}
                               color="#7B8580"
-                              style={{ marginTop: 2 }}
+                              style={{ marginLeft: 8 }}
                             />
-                          </View>
-                          <View className="flex-row flex-wrap">
-                            {transferRows.map(([label, value]) => (
-                              <View
-                                key={label}
-                                className="mb-2 w-1/2 pr-2"
-                              >
-                                <Text className="text-[10px] font-bold uppercase text-[#87918A]">
-                                  {label}
-                                </Text>
-                                <Text
-                                  className="mt-0.5 text-xs font-semibold text-[#293930]"
-                                  numberOfLines={2}
-                                >
-                                  {value}
-                                </Text>
-                              </View>
-                            ))}
                           </View>
                         </Pressable>
                       );

@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -19,6 +19,13 @@ import api, {
 import { GradientSafeAreaView as SafeAreaView } from "../../components/GradientSafeAreaView";
 import { Pagination } from "../../components/Pagination";
 import { PageHeader } from "../../components/PageHeader";
+import {
+  countActiveFilters,
+  DEFAULT_FILTER_STATE,
+  isDateInRange,
+  type FilterState,
+} from "../../components/filters";
+import { SearchBar } from "../../components/SearchBar";
 import { Colors } from "../../constants/colors";
 
 type DetailRecord = Record<string, unknown>;
@@ -311,6 +318,9 @@ export default function IncomeDetailsPage() {
   const [notFound, setNotFound] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [transferPage, setTransferPage] = useState(1);
+  const [transferSearch, setTransferSearch] = useState("");
+  const [transferFilters, setTransferFilters] =
+    useState<FilterState>(DEFAULT_FILTER_STATE);
   const [expensePage, setExpensePage] = useState(1);
   const requestId = useRef(0);
 
@@ -389,8 +399,60 @@ export default function IncomeDetailsPage() {
   };
 
   const income = details?.income;
+  const transferCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (details?.transfers ?? [])
+            .map((transfer) =>
+              displayValue(transfer.category ?? transfer.purpose),
+            )
+            .filter((category) => category !== "-"),
+        ),
+      ),
+    [details?.transfers],
+  );
+  const filteredTransfers = useMemo(() => {
+    const query = transferSearch.trim().toLowerCase();
+    return (details?.transfers ?? []).filter((transfer) => {
+      const searchable = Object.values(transfer)
+        .filter(
+          (value) => typeof value === "string" || typeof value === "number",
+        )
+        .join(" ")
+        .toLowerCase();
+      const matchesSearch = !query || searchable.includes(query);
+      const category = String(transfer.category ?? transfer.purpose ?? "");
+      const matchesCategory =
+        !transferFilters.category ||
+        category.toLowerCase() === transferFilters.category.toLowerCase();
+      const transferDate =
+        transfer.transfer_date ?? transfer.date ?? transfer.transaction_date;
+      const matchesDate = isDateInRange(
+        typeof transferDate === "string" ? transferDate : null,
+        transferFilters.dateRange,
+      );
+      const amount = Number(
+        transfer.amount ?? transfer.transfer_amount ?? 0,
+      );
+      const matchesMin =
+        transferFilters.amountMin === "" ||
+        amount >= Number(transferFilters.amountMin);
+      const matchesMax =
+        transferFilters.amountMax === "" ||
+        amount <= Number(transferFilters.amountMax);
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesDate &&
+        matchesMin &&
+        matchesMax
+      );
+    });
+  }, [details?.transfers, transferSearch, transferFilters]);
   const transferTotalPages = Math.ceil(
-    (details?.transfers.length ?? 0) / detailItemsPerPage,
+    filteredTransfers.length / detailItemsPerPage,
   );
   const expenseTotalPages = Math.ceil(
     (details?.expenses.length ?? 0) / detailItemsPerPage,
@@ -404,7 +466,7 @@ export default function IncomeDetailsPage() {
     Math.max(expenseTotalPages, 1),
   );
   const paginatedTransfers =
-    details?.transfers.slice(
+    filteredTransfers.slice(
       (displayedTransferPage - 1) * detailItemsPerPage,
       displayedTransferPage * detailItemsPerPage,
     ) ?? [];
@@ -525,10 +587,33 @@ export default function IncomeDetailsPage() {
 
           <SectionHeading
             title="Transfers"
-            count={details.transfers.length}
+            count={filteredTransfers.length}
             icon="swap-horizontal-outline"
           />
-          {details.transfers.length ? (
+          <SearchBar
+            value={transferSearch}
+            onChangeText={(value) => {
+              setTransferSearch(value);
+              setTransferPage(1);
+            }}
+            placeholder="Search transfers by name, category, or ID"
+            activeFilterCount={countActiveFilters(transferFilters)}
+            filterSheet={{
+              currentFilters: transferFilters,
+              onApply: (filters) => {
+                setTransferFilters(filters);
+                setTransferPage(1);
+              },
+              onReset: () => {
+                setTransferSearch("");
+                setTransferPage(1);
+              },
+              categories: transferCategories,
+              sections: ["date", "category", "amount"],
+            }}
+            style={{ marginBottom: 12 }}
+          />
+          {filteredTransfers.length ? (
             paginatedTransfers.map((transfer, index) => (
               <DetailsCard
                 key={String(transfer.id ?? index)}
@@ -557,13 +642,15 @@ export default function IncomeDetailsPage() {
             ))
           ) : (
             <Text style={{ color: Colors.textSecondary, marginBottom: 16 }}>
-              No transfers for this income.
+              {details.transfers.length
+                ? "No transfers match your search or filters."
+                : "No transfers for this income."}
             </Text>
           )}
           <SectionPagination
             currentPage={displayedTransferPage}
             totalPages={transferTotalPages}
-            totalItems={details.transfers.length}
+            totalItems={filteredTransfers.length}
             itemLabel="transfers"
             onPageChange={setTransferPage}
           />
