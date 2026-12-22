@@ -70,16 +70,16 @@ type BudgetCategoryItem = {
   color: string;
 };
 
-type CalendarEvent = {
+type CalendarReminder = {
   id: number | string;
   title?: string;
   name?: string;
-  startDate?: string;
-  start_date?: string;
-  event_date?: string;
+  reminderDate?: string;
+  reminder_date?: string;
   date?: string;
-  startTime?: string;
-  start_time?: string;
+  reminderTime?: string;
+  reminder_time?: string;
+  status?: string;
 };
 
 const memoryMediaBaseUrl = API_BASE_URL.replace(/\/api\/?$/, "");
@@ -252,11 +252,11 @@ function getExpenseCategoryName(expense: ExpenseItem) {
   );
 }
 
-function getCalendarEvents(data: any): CalendarEvent[] {
+function getCalendarReminders(data: any): CalendarReminder[] {
   if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.events)) return data.events;
+  if (Array.isArray(data?.reminders)) return data.reminders;
   if (Array.isArray(data?.data)) return data.data;
-  if (Array.isArray(data?.data?.events)) return data.data.events;
+  if (Array.isArray(data?.data?.reminders)) return data.data.reminders;
   if (Array.isArray(data?.data?.data)) return data.data.data;
   return [];
 }
@@ -337,7 +337,9 @@ export default function Index() {
   );
   const [recentMemories, setRecentMemories] = useState<any[]>([]);
   const [recentDiary, setRecentDiary] = useState<any[]>([]);
-  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  const [calendarReminders, setCalendarReminders] = useState<
+    CalendarReminder[]
+  >([]);
   const [overviewFilter, setOverviewFilter] = useState<OverviewFilter>("All");
   const [overviewCharts, setOverviewCharts] = useState<
     Record<OverviewFilter, MonthlyOverviewItem[]>
@@ -651,9 +653,9 @@ export default function Index() {
           const secondaryDataRequest = Promise.allSettled([
             getShared("/memories", requestOptions),
             getShared("/diary", requestOptions),
-            getShared("/calendar/events", requestOptions),
+            getShared("/calendar/reminders", requestOptions),
           ]);
-          const [memoriesRes, diaryRes, eventsRes] =
+          const [memoriesRes, diaryRes, remindersRes] =
             await secondaryDataRequest;
           if (!isActive) return;
 
@@ -699,9 +701,9 @@ export default function Index() {
               )
               .slice(0, 3),
           );
-          setCalendarEvents(
-            eventsRes.status === "fulfilled"
-              ? getCalendarEvents(eventsRes.value.data)
+          setCalendarReminders(
+            remindersRes.status === "fulfilled"
+              ? getCalendarReminders(remindersRes.value.data)
               : [],
           );
         } catch (error) {
@@ -734,11 +736,14 @@ export default function Index() {
   const greeting = getTimeGreeting(currentTime.getHours());
   const todayKey = dateKey(currentTime);
   const monthlyOverview = overviewCharts[overviewFilter];
-  const todayEvents = calendarEvents.filter((event) =>
-    [event.startDate, event.start_date, event.event_date, event.date]
-      .map(eventDateKey)
-      .includes(todayKey),
-  );
+  const todayReminders = calendarReminders.filter((reminder) => {
+    const reminderDate =
+      reminder.reminderDate ?? reminder.reminder_date ?? reminder.date;
+    return (
+      eventDateKey(reminderDate) === todayKey &&
+      reminder.status?.toLowerCase() !== "completed"
+    );
+  });
   const largestMonthlyAmount = Math.max(
     0,
     ...monthlyOverview.flatMap(({ income, expense }) => [income, expense]),
@@ -1569,16 +1574,23 @@ export default function Index() {
                   </LinearGradient>
                 )}
 
-                {/* --- Recent Events --- */}
+                {/* --- Today's reminders --- */}
                 <SectionHeader
-                  title="Schedules for Today"
+                  title="Reminders for Today"
                   onAction={() => router.push("/calendar")}
                 />
-                {todayEvents.length > 0 ? (
-                  todayEvents.map((event) => {
+                {todayReminders.length > 0 ? (
+                  todayReminders.map((reminder) => {
+                    const reminderDate =
+                      reminder.reminderDate ??
+                      reminder.reminder_date ??
+                      reminder.date;
+                    const reminderTime =
+                      reminder.reminderTime ?? reminder.reminder_time;
+
                     return (
                       <View
-                        key={String(event.id)}
+                        key={String(reminder.id)}
                         className="mb-3 flex-row items-center rounded-3xl p-4"
                         style={{ backgroundColor: Colors.white }}
                       >
@@ -1587,7 +1599,7 @@ export default function Index() {
                           style={{ backgroundColor: "#FEF3C7" }}
                         >
                           <Ionicons
-                            name="calendar-outline"
+                            name="notifications-outline"
                             size={21}
                             color="#D97706"
                           />
@@ -1598,21 +1610,14 @@ export default function Index() {
                             style={{ color: Colors.textPrimary }}
                             numberOfLines={1}
                           >
-                            {event.title || event.name || "Event"}
+                            {reminder.title || reminder.name || "Reminder"}
                           </Text>
                           <Text
                             className="mt-1 text-sm"
                             style={{ color: Colors.textSecondary }}
                           >
-                            {formatDate(
-                              event.startDate ||
-                                event.start_date ||
-                                event.event_date ||
-                                event.date,
-                            )}
-                            {event.startTime || event.start_time
-                              ? ` · ${event.startTime || event.start_time}`
-                              : ""}
+                            {formatDate(reminderDate)} ·{" "}
+                            {reminderTime || "All day"}
                           </Text>
                         </View>
                       </View>
@@ -1624,8 +1629,8 @@ export default function Index() {
                       alignItems: "center",
                       borderRadius: 28,
                       borderWidth: 1,
-                      borderColor: "#FCA5A5",
-                      backgroundColor: "#FCA5A5",
+                      borderColor: "#D8E5D5",
+                      backgroundColor: "#EAF2E8",
                       paddingHorizontal: 18,
                       paddingTop: 18,
                       paddingBottom: 16,
@@ -1633,38 +1638,38 @@ export default function Index() {
                   >
                     <View
                       className="mb-3 h-12 w-12 items-center justify-center rounded-full"
-                      style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+                      style={{ backgroundColor: "#D8E5D5" }}
                     >
                       <Ionicons
-                        name="calendar"
+                        name="notifications-outline"
                         size={24}
-                        color="#7F1D1D"
+                        color={Colors.primary}
                       />
                     </View>
                     <Text
                       className="mb-4 text-center text-xs font-semibold"
-                      style={{ color: "#7F1D1D" }}
+                      style={{ color: Colors.textPrimary }}
                     >
-                      Nothing scheduled for today.
+                      No reminders due today.
                     </Text>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Add a new schedule"
-                      accessibilityHint="Opens the form to create a calendar event"
+                      accessibilityLabel="Add a reminder"
+                      accessibilityHint="Opens the form to create a reminder"
                       onPress={() =>
                         router.push({
                           pathname: "/calendar",
-                          params: { create: "event" },
+                          params: { create: "reminder", date: todayKey },
                         })
                       }
                       className="w-full items-center rounded-full py-3"
-                      style={{ backgroundColor: Colors.white }}
+                      style={{ backgroundColor: Colors.primary }}
                     >
                       <Text
                         className="text-[11px] font-extrabold tracking-[1px]"
-                        style={{ color: "#7F1D1D" }}
+                        style={{ color: Colors.white }}
                       >
-                        ADD NEW SCHEDULE
+                        ADD REMINDER
                       </Text>
                     </Pressable>
                   </View>
