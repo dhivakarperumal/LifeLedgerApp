@@ -553,7 +553,7 @@ function getTransferPurposeOptions(
   return Array.from(new Set([...purposes, ...existingPurposes]));
 }
 
-function getExpenseCategoryOptions(data: any): string[] {
+function getExpenseCategoryOptions(data: any, activeOnly = false): string[] {
   const rows = Array.isArray(data)
     ? data
     : Array.isArray(data?.categories)
@@ -561,12 +561,15 @@ function getExpenseCategoryOptions(data: any): string[] {
       : Array.isArray(data?.data)
         ? data.data
         : [];
+  const hasCategoryRecords = rows.length > 0;
 
   const categories = rows
     .map((item: unknown): string => {
       if (typeof item === "string") return item.trim();
       if (!item || typeof item !== "object") return "";
       const category = item as Record<string, unknown>;
+      const status = String(category.status ?? "Active").trim().toLowerCase();
+      if (activeOnly && status !== "active") return "";
       const categoryType = String(
         category.catType ??
           category.category_type ??
@@ -590,7 +593,8 @@ function getExpenseCategoryOptions(data: any): string[] {
     })
     .filter((category: string) => category.length > 0);
 
-  return categories.length ? Array.from(new Set(categories)) : fallbackCategories;
+  if (categories.length) return Array.from(new Set(categories));
+  return activeOnly && hasCategoryRecords ? [] : fallbackCategories;
 }
 
 function getTransferBalance(transfer: TransferItem) {
@@ -630,6 +634,8 @@ export default function Expenses() {
   const [fundingTransfer, setFundingTransfer] = useState(false);
   const [loading, setLoading] = useState(true);
   const [categoryOptions, setCategoryOptions] = useState<string[]>(fallbackCategories);
+  const [activeCategoryOptions, setActiveCategoryOptions] =
+    useState<string[]>(fallbackCategories);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [dateRange, setDateRange] = useState<DateRangeSelection>(() =>
     createDateRangeSelection("All"),
@@ -665,7 +671,7 @@ export default function Expenses() {
     expense_amount: "",
     transfer_id: "",
     transfer_amount: "",
-    category: fallbackCategories[0],
+    category: "",
     from: "",
     to: "",
     payment_method: "Cash",
@@ -674,6 +680,12 @@ export default function Expenses() {
     notes: "",
     location: "",
   });
+  const expenseFormCategoryOptions =
+    editingExpenseId !== null &&
+    form.category &&
+    !activeCategoryOptions.includes(form.category)
+      ? [...activeCategoryOptions, form.category]
+      : activeCategoryOptions;
   const selectedFundingIncome = incomeSources.find(
     (income) => String(income.id) === fundingIncomeId,
   );
@@ -783,9 +795,12 @@ export default function Expenses() {
   const fetchFormOptions = useCallback(async () => {
     try {
       const categoriesRequest = getShared("/categories")
-        .then((response: { data?: any }) =>
-          setCategoryOptions(getExpenseCategoryOptions(response?.data)),
-        );
+        .then((response: { data?: any }) => {
+          setCategoryOptions(getExpenseCategoryOptions(response?.data));
+          setActiveCategoryOptions(
+            getExpenseCategoryOptions(response?.data, true),
+          );
+        });
       const transfersRequest = getShared("/transfers")
         .then((response: { data?: any }) =>
           setTransfers(getTransferRows(response?.data)),
@@ -852,6 +867,9 @@ export default function Expenses() {
       setExpenses(Array.isArray(expensesRes?.data) ? expensesRes.data : []);
       setTransfers(getTransferRows(transfersRes?.data));
       setCategoryOptions(getExpenseCategoryOptions(categoriesRes?.data));
+      setActiveCategoryOptions(
+        getExpenseCategoryOptions(categoriesRes?.data, true),
+      );
     } catch (error) {
       const status = (error as any)?.status || (error as any)?.response?.status;
       if (status === 401) {
@@ -865,6 +883,7 @@ export default function Expenses() {
       );
       setExpenses([]);
       setCategoryOptions(fallbackCategories);
+      setActiveCategoryOptions(fallbackCategories);
     } finally {
       setRefreshing(false);
       setLoading(false);
@@ -1003,7 +1022,7 @@ export default function Expenses() {
       expense_amount: "",
       transfer_id: "",
       transfer_amount: "",
-      category: categoryOptions[0] || fallbackCategories[0],
+      category: activeCategoryOptions[0] || "",
       from: "",
       to: "",
       payment_method: "Cash",
@@ -1380,7 +1399,7 @@ export default function Expenses() {
       transfer_amount: String(expense.transfer_amount ?? ""),
       category: expenseCategory
         ? getExpenseCategoryName(expenseCategory)
-        : categoryOptions[0] || fallbackCategories[0],
+        : activeCategoryOptions[0] || "",
       from: expense.from || "",
       to: expense.to || "",
       payment_method: expense.payment_method || "Cash",
@@ -2567,7 +2586,7 @@ export default function Expenses() {
               <PopupSelect
                 label="Category"
                 placeholder="Select Category"
-                options={categoryOptions}
+                options={expenseFormCategoryOptions}
                 value={form.category}
                 error={formErrors.category}
                 onChange={(item) => {
