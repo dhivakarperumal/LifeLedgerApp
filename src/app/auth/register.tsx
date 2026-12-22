@@ -1,4 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image as ExpoImage } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
@@ -6,14 +8,16 @@ import {
     Alert,
     Image,
     Pressable,
+    StyleSheet,
     Text,
     View,
+    useWindowDimensions,
 } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getApiErrorMessage, registerUser } from "../../api";
 import ConfirmPopup from "../../components/ConfirmPopup";
 import { ButtonLoadingIndicator } from "../../components/ButtonLoadingIndicator";
 import { FormInput, FormLabel } from "../../components/FormControls";
-import { GradientSafeAreaView as SafeAreaView } from "../../components/GradientSafeAreaView";
 import { KeyboardAwareFormScrollView } from "../../components/KeyboardAwareFormScrollView";
 import { Colors } from "../../constants/colors";
 
@@ -114,6 +118,12 @@ function PasswordField({
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const headerHeight = Math.max(
+    Math.min(Math.max(Math.round(width / 1.5), 240), 320),
+    insets.top + 190,
+  );
   const [form, setForm] = useState<FormState>(initialForm);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -160,7 +170,7 @@ export default function RegisterScreen() {
   };
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-[#F2F5EA]">
+    <SafeAreaView edges={["bottom"]} className="flex-1 bg-[#F2F5EA]">
       <StatusBar style="dark" />
       <ConfirmPopup
         visible={showSuccessPopup}
@@ -171,28 +181,85 @@ export default function RegisterScreen() {
       />
       <KeyboardAwareFormScrollView>
         <View
-          className="justify-center bg-[#DFE7C8] px-5"
+          className="overflow-hidden bg-[#DFE7C8]"
           style={{
-            minHeight: 145,
-            borderBottomLeftRadius: 62,
-            borderBottomRightRadius: 62,
+            height: headerHeight,
+            borderBottomLeftRadius: 38,
+            borderBottomRightRadius: 38,
           }}
         >
-          <View className="flex-row items-center gap-3">
-            <Image
-              source={require("../../../assets/images/logo.png")}
-              accessibilityLabel="Life Ledger logo"
-              resizeMode="contain"
-              className="h-12 w-12 rounded-full"
-            />
-            <View className="flex-1">
-              <Text className="text-[34px] font-extrabold leading-[40px] text-[#202936]">
-                Join Us
-              </Text>
-              <Text className="mt-2 text-[11px] font-bold tracking-[0.32em] text-[#58636A]">
-                CREATE YOUR NEW ACCOUNT
-              </Text>
+          <ExpoImage
+            source={require("../../../assets/images/bgbanner.png")}
+            contentFit="cover"
+            contentPosition="center"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                borderBottomLeftRadius: 38,
+                borderBottomRightRadius: 38,
+              },
+            ]}
+          />
+          <LinearGradient
+            colors={["rgba(242, 245, 234, 0.52)", "rgba(242, 245, 234, 0)"]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: insets.top + 22,
+            }}
+          />
+
+          <View
+            className="flex-1 items-center justify-center"
+            style={{
+              paddingLeft: "37%",
+              paddingRight: 18,
+              paddingTop: insets.top + 8,
+              paddingBottom: 18,
+            }}
+          >
+            <View
+              className="h-[62px] w-[62px] overflow-hidden rounded-full border-[3px] border-white bg-white"
+              style={{
+                shadowColor: "#1D2B23",
+                shadowOpacity: 0.14,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 3 },
+                elevation: 4,
+              }}
+            >
+              <Image
+                source={require("../../../assets/images/logo.png")}
+                accessibilityLabel="Life Ledger logo"
+                resizeMode="cover"
+                className="h-full w-full rounded-full"
+              />
             </View>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              className="mt-2 text-center text-[27px] font-extrabold leading-[32px] text-[#1D2B23]"
+            >
+              Join Us
+            </Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              className="mt-1 text-center text-[9.5px] font-bold tracking-[0.15em] text-[#4A584F]"
+            >
+              CREATE YOUR NEW ACCOUNT
+            </Text>
           </View>
         </View>
 
