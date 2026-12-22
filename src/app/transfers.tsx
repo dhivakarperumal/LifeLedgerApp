@@ -201,6 +201,17 @@ function parseLocalTime(value?: string | null) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+function createCurrentMonthTransferRange(referenceDate = new Date()) {
+  const range = createDateRangeSelection("This Month", referenceDate);
+  const monthEnd = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth() + 1,
+    0,
+  );
+
+  return { ...range, endDate: formatLocalDate(monthEnd) };
+}
+
 function emptyForm(): TransferForm {
   return {
     title: "",
@@ -711,7 +722,7 @@ export default function Transfers() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All Transfers");
   const [dateRange, setDateRange] = useState<DateRangeSelection>(() =>
-    createDateRangeSelection("All"),
+    createCurrentMonthTransferRange(),
   );
   const [amountMin, setAmountMin] = useState("");
   const [amountMax, setAmountMax] = useState("");
