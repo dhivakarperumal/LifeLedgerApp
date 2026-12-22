@@ -15,7 +15,13 @@ import {
     useWindowDimensions,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
+import Svg, {
+    Defs,
+    Ellipse,
+    Path,
+    RadialGradient,
+    Stop,
+} from "react-native-svg";
 import { getApiErrorMessage, loginWithIdentifier } from "../../api";
 import ConfirmPopup from "../../components/ConfirmPopup";
 import { ButtonLoadingIndicator } from "../../components/ButtonLoadingIndicator";
@@ -78,6 +84,46 @@ export default function LoginScreen() {
   return (
     <SafeAreaView edges={["bottom"]} className="flex-1 bg-[#F2F5EA]">
       <StatusBar style="dark" />
+      <LinearGradient
+        colors={["#F5F8EE", "#F9FAF3", "#E0EACE"]}
+        locations={[0, 0.5, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 390 844"
+        preserveAspectRatio="none"
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      >
+        <Defs>
+          <RadialGradient id="glowSageTop" cx="50%" cy="50%" r="50%">
+            <Stop offset="0%" stopColor="#CADBB2" stopOpacity="0.58" />
+            <Stop offset="100%" stopColor="#CADBB2" stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient id="glowWarmLeft" cx="50%" cy="50%" r="50%">
+            <Stop offset="0%" stopColor="#F8EDCC" stopOpacity="0.55" />
+            <Stop offset="100%" stopColor="#F8EDCC" stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient id="glowSageBottom" cx="50%" cy="50%" r="50%">
+            <Stop offset="0%" stopColor="#C6DBAE" stopOpacity="0.52" />
+            <Stop offset="100%" stopColor="#C6DBAE" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx="355" cy="340" rx="240" ry="240" fill="url(#glowSageTop)" />
+        <Ellipse cx="20" cy="510" rx="260" ry="250" fill="url(#glowWarmLeft)" />
+        <Ellipse
+          cx="340"
+          cy="670"
+          rx="220"
+          ry="210"
+          fill="url(#glowSageBottom)"
+        />
+      </Svg>
       <ConfirmPopup
         visible={showSuccessPopup}
         type="success"
@@ -173,7 +219,16 @@ export default function LoginScreen() {
         <View className="mx-5 mt-8">
           <View className="mt-2 mb-5">
             <FormLabel color="#4B5563">Email</FormLabel>
-            <View className="h-16 flex-row items-center rounded-[32px] border border-[#D1DABB] bg-[#DFE7C8] px-5">
+            <View
+              className="h-16 flex-row items-center rounded-[32px] border border-[#D3DEC0] bg-white/95 px-5"
+              style={{
+                shadowColor: "#264B2A",
+                shadowOpacity: 0.05,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 1,
+              }}
+            >
               <FormInput
                 bordered={false}
                 value={identifier}
@@ -193,7 +248,16 @@ export default function LoginScreen() {
 
           <View className="mt-2 mb-5">
             <FormLabel color="#4B5563">Password</FormLabel>
-            <View className="h-16 flex-row items-center rounded-[32px] border border-[#D1DABB] bg-[#DFE7C8] px-5">
+            <View
+              className="h-16 flex-row items-center rounded-[32px] border border-[#D3DEC0] bg-white/95 px-5"
+              style={{
+                shadowColor: "#264B2A",
+                shadowOpacity: 0.05,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 1,
+              }}
+            >
               <FormInput
                 bordered={false}
                 value={password}
@@ -299,7 +363,7 @@ export default function LoginScreen() {
             ].map((item) => (
               <View
                 key={item.label}
-                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-[#D1DABB] bg-[#E8EFD8] py-2"
+                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-[#D3DEC0] bg-white/85 py-2"
               >
                 <Ionicons name={item.icon} size={14} color={Colors.primary} />
                 <Text
@@ -323,11 +387,13 @@ export default function LoginScreen() {
             >
               <Path
                 d="M0 30 C100 0, 260 62, 390 24 L390 84 L0 84 Z"
-                fill="#E2EAD2"
+                fill="#DAE8C4"
+                fillOpacity={0.78}
               />
               <Path
                 d="M0 48 C120 78, 255 14, 390 46 L390 84 L0 84 Z"
-                fill="#D2E0BC"
+                fill="#C4D8AA"
+                fillOpacity={0.9}
               />
             </Svg>
             <View className="mb-[18px] flex-row items-center justify-center gap-2.5">
