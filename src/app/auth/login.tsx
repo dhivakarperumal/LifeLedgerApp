@@ -1,4 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image as ExpoImage } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ArrowLeft } from "lucide-react-native";
@@ -7,6 +9,7 @@ import {
     Alert,
     Image,
     Pressable,
+    StyleSheet,
     Text,
     View,
 } from "react-native";
@@ -75,14 +78,47 @@ export default function LoginScreen() {
       />
       <KeyboardAwareFormScrollView>
         <View
-          className="justify-center bg-[#DFE7C8] px-5 pb-8 pt-5"
+          className="justify-center overflow-hidden bg-[#DFE7C8] px-5 pb-8 pt-5"
           style={{
             minHeight: 225,
             borderBottomLeftRadius: 62,
             borderBottomRightRadius: 62,
           }}
         >
-        
+          <ExpoImage
+            source={require("../../../assets/images/bgbanner.png")}
+            contentFit="cover"
+            contentPosition="center"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                borderBottomLeftRadius: 62,
+                borderBottomRightRadius: 62,
+              },
+            ]}
+          />
+          <LinearGradient
+            colors={[
+              "rgba(242, 245, 234, 0.62)",
+              "rgba(242, 245, 234, 0.42)",
+              "rgba(223, 231, 200, 0.18)",
+            ]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                borderBottomLeftRadius: 62,
+                borderBottomRightRadius: 62,
+              },
+            ]}
+          />
+
           <View className="flex-row items-center gap-3">
           <Image
             source={require("../../../assets/images/logo.png")}
