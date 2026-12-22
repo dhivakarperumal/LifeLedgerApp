@@ -354,6 +354,10 @@ function transferDateValue(transfer: TransferRecord | TransferHistoryRecord) {
   return parsed ? formatLocalDate(parsed) : value.split("T")[0];
 }
 
+function cleanTransferLabel(value: string) {
+  return value.replace(/^[^\p{L}\p{N}]+/u, "").trim();
+}
+
 function createCurrentMonthTransferRange(
   referenceDate = new Date(),
 ): DateRangeSelection {
@@ -2298,13 +2302,13 @@ export default function Income() {
                     </View>
                   ) : (
                     visiblePanelTransfers.map((transfer) => {
-                      const transferTitle =
-                        getTransferValue(transfer, [
-                          "title",
-                          "transfer_title",
-                          "transferTitle",
-                          "name",
-                        ]) || `Transfer #${transfer.transfer_id ?? transfer.id}`;
+                        const transferTitle =
+                          getTransferValue(transfer, [
+                            "title",
+                            "transfer_title",
+                            "transferTitle",
+                            "name",
+                          ]) || `Transfer #${transfer.transfer_id ?? transfer.id}`;
                       const transferAmount = formatAmount(
                         getTransferValue(transfer, [
                           "transfer_amount",
@@ -2312,12 +2316,14 @@ export default function Income() {
                           "amount",
                         ]),
                       );
-                      const transferCategory = getTransferValue(transfer, [
-                        "category",
-                        "category_name",
-                        "categoryName",
-                        "purpose",
-                      ]);
+                      const transferCategory = cleanTransferLabel(
+                        getTransferValue(transfer, [
+                          "category",
+                          "category_name",
+                          "categoryName",
+                          "purpose",
+                        ]),
+                      );
                       const transferDate = transferDateValue(transfer);
 
                       return (
