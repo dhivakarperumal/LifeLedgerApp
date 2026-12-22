@@ -15,6 +15,7 @@ import {
     useWindowDimensions,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import { getApiErrorMessage, loginWithIdentifier } from "../../api";
 import ConfirmPopup from "../../components/ConfirmPopup";
 import { ButtonLoadingIndicator } from "../../components/ButtonLoadingIndicator";
@@ -83,7 +84,9 @@ export default function LoginScreen() {
         message={successMessage || "Logged in successfully."}
         onConfirm={() => router.setParams({ successMessage: undefined })}
       />
-      <KeyboardAwareFormScrollView>
+      <KeyboardAwareFormScrollView
+        contentContainerStyle={{ paddingBottom: 0 }}
+      >
         <View
           className="overflow-hidden bg-[#DFE7C8]"
           style={{
@@ -253,7 +256,7 @@ export default function LoginScreen() {
               shadowOffset: { width: 0, height: 6 },
               elevation: pressed || isSubmitting ? 0 : 8,
             })}
-            className="mb-10 mt-2 h-[60px] flex-row items-center justify-center gap-3 rounded-full px-4 bg-[#366039]"
+            className="mb-6 mt-2 h-[60px] flex-row items-center justify-center gap-3 rounded-full px-4 bg-[#366039]"
           >
             {isSubmitting ? (
               <ButtonLoadingIndicator size={18} />
@@ -276,6 +279,70 @@ export default function LoginScreen() {
                 Sign Up
               </Text>
             </Pressable>
+          </View>
+        </View>
+
+        <View className="mt-auto pt-8">
+          <View className="mx-8 flex-row items-center gap-3">
+            <View className="h-[1px] flex-1 bg-[#D1DABB]" />
+            <Text className="text-[10px] font-bold tracking-[0.2em] text-[#4A634C]">
+              ALL IN ONE
+            </Text>
+            <View className="h-[1px] flex-1 bg-[#D1DABB]" />
+          </View>
+
+          <View className="mx-5 mt-3.5 flex-row items-center gap-2.5">
+            {[
+              { icon: "wallet-outline" as const, label: "Expenses" },
+              { icon: "images-outline" as const, label: "Memories" },
+              { icon: "book-outline" as const, label: "Diary" },
+            ].map((item) => (
+              <View
+                key={item.label}
+                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-[#D1DABB] bg-[#E8EFD8] py-2"
+              >
+                <Ionicons name={item.icon} size={14} color={Colors.primary} />
+                <Text
+                  numberOfLines={1}
+                  className="text-[11px] font-bold text-[#366039]"
+                >
+                  {item.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <View className="mt-1 h-[84px] justify-end">
+            <Svg
+              width="100%"
+              height={84}
+              viewBox="0 0 390 84"
+              preserveAspectRatio="none"
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            >
+              <Path
+                d="M0 30 C100 0, 260 62, 390 24 L390 84 L0 84 Z"
+                fill="#E2EAD2"
+              />
+              <Path
+                d="M0 48 C120 78, 255 14, 390 46 L390 84 L0 84 Z"
+                fill="#D2E0BC"
+              />
+            </Svg>
+            <View className="mb-[18px] flex-row items-center justify-center gap-2.5">
+              <Text className="text-[11px] font-bold tracking-[0.1em] text-[#2E4A31]">
+                Track
+              </Text>
+              <View className="h-1 w-1 rounded-full bg-[#C9A34E]" />
+              <Text className="text-[11px] font-bold tracking-[0.1em] text-[#2E4A31]">
+                Remember
+              </Text>
+              <View className="h-1 w-1 rounded-full bg-[#C9A34E]" />
+              <Text className="text-[11px] font-bold tracking-[0.1em] text-[#2E4A31]">
+                Reflect
+              </Text>
+            </View>
           </View>
         </View>
       </KeyboardAwareFormScrollView>
